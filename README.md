@@ -8,7 +8,7 @@ this marketplace no longer ships the Apple skill.
 
 SceneView supports every AI assistant at the same level; this repository is the Claude Code
 packaging. The equivalent setup for Codex, Gemini CLI, Cursor, Copilot and others is on
-[AI-assisted development](https://sceneview.github.io/docs/ai-development/).
+[AI-assisted development](https://sceneview.dev/docs/ai-development/).
 
 ## Install
 

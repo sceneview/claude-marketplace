@@ -5,7 +5,7 @@ Build 3D and AR apps with [SceneView](https://github.com/sceneview/sceneview), t
 
 This plugin carries the same Android and web skills that SceneView ships for every
 other assistant (Codex, Gemini CLI, Cursor, Copilot and others): see
-[AI-assisted development](https://sceneview.github.io/docs/ai-development/) for the equivalent setup
+[AI-assisted development](https://sceneview.dev/docs/ai-development/) for the equivalent setup
 in each tool.
 
 ## What you get
@@ -32,7 +32,7 @@ This plugin ships skills only: it starts no server and sends nothing anywhere. T
 MCP server (samples, a code validator, 3D model search and `view_3d_model`) is offered
 separately, as the hosted connector at `mcp.sceneview.dev` or the
 [`sceneview-mcp`](https://www.npmjs.com/package/sceneview-mcp) npm package; see
-[AI-assisted development](https://sceneview.github.io/docs/ai-development/).
+[AI-assisted development](https://sceneview.dev/docs/ai-development/).
 
 ## Apple, Flutter and React Native
 
@@ -60,7 +60,7 @@ The maintainer commands (`/release`, `/version-bump`, `/review`...) live in a se
 
 ## Links
 
-- Docs: https://sceneview.github.io
+- Docs: https://sceneview.dev
 - API reference: https://github.com/sceneview/sceneview/blob/main/llms.txt
 - Issues: https://github.com/sceneview/sceneview/issues
 - Support the project: https://opencollective.com/sceneview
