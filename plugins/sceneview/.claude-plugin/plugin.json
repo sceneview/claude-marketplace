@@ -22,7 +22,7 @@
     "gltf"
   ],
   "displayName": "SceneView 3D & AR",
-  "icon": "./logo.png",
+  "icon": "./.claude-plugin/icon.png",
   "documentationUrl": "https://sceneview.dev/docs/ai-development/",
   "supportUrl": "https://github.com/sceneview/sceneview/issues",
   "privacyPolicyUrl": "https://sceneview.dev/privacy"
