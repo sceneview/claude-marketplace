@@ -31,7 +31,7 @@ orbit camera"* or *"place this model on a detected plane with ARCore"*.
 The plugin connects Claude to the hosted SceneView MCP server at
 `https://mcp.sceneview.dev/mcp` (Streamable HTTP, no sign-in). It works in Claude Code, Cowork
 and claude.ai chat. Its tools return compilable samples, validate SceneView code, search the
-API reference and the migration guides, search free models and preview them in 3D. Every tool is free; all but `generate_3d_model` are read-only.
+API reference and the migration guides, and preview a public 3D model inside the conversation. Every tool is free and read-only.
 The same server also ships as the [`sceneview-mcp`](https://www.npmjs.com/package/sceneview-mcp)
 npm package if you prefer to run it locally; see
 [AI-assisted development](https://sceneview.dev/docs/ai-development/).
@@ -49,10 +49,8 @@ The skills run locally and send nothing anywhere. When Claude calls the MCP serv
 (the tool name and its arguments, such as a sample name or a snippet of your code to validate)
 goes to `mcp.sceneview.dev`, a Cloudflare Worker run by the SceneView maintainers. The server
 has no accounts, stores no request content and sends no telemetry; Cloudflare keeps standard
-request logs. A few tools reach public third parties on your behalf: `search_models` queries
-Sketchfab, the Android docs tools fetch developer.android.com, and `generate_3d_model` sends your
-prompt to the generation service you choose, with your own key (its parametric mode runs with
-no network). Full policy: [sceneview.dev/privacy](https://sceneview.dev/privacy). Questions:
+request logs. The Android docs tools fetch public pages from developer.android.com on your
+behalf. Full policy: [sceneview.dev/privacy](https://sceneview.dev/privacy). Questions:
 hello@sceneview.dev.
 
 ## Apple, Flutter and React Native
