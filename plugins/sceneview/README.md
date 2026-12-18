@@ -28,11 +28,32 @@ orbit camera"* or *"place this model on a detected plane with ARCore"*.
 
 ## MCP server
 
-This plugin ships skills only: it starts no server and sends nothing anywhere. The SceneView
-MCP server (samples, a code validator, 3D model search and `view_3d_model`) is offered
-separately, as the hosted connector at `mcp.sceneview.dev` or the
-[`sceneview-mcp`](https://www.npmjs.com/package/sceneview-mcp) npm package; see
+The plugin connects Claude to the hosted SceneView MCP server at
+`https://mcp.sceneview.dev/mcp` (Streamable HTTP, no sign-in). It works in Claude Code, Cowork
+and claude.ai chat. Its tools return compilable samples, validate SceneView code, search the
+API reference and the migration guides, search free models and preview them in 3D. Every tool is free; all but `generate_3d_model` are read-only.
+The same server also ships as the [`sceneview-mcp`](https://www.npmjs.com/package/sceneview-mcp)
+npm package if you prefer to run it locally; see
 [AI-assisted development](https://sceneview.dev/docs/ai-development/).
+
+## Example prompts
+
+- "Write a Jetpack Compose screen that loads `helmet.glb` with an orbit camera and soft shadows."
+- "Place this model on a detected floor with ARCore, and let the user drag and rotate it."
+- "Embed a SceneView viewer on my web page that opens the model in AR on phones."
+- "Migrate this SceneView 2.x `ArSceneView` code to the current Compose API."
+
+## Privacy
+
+The skills run locally and send nothing anywhere. When Claude calls the MCP server, the request
+(the tool name and its arguments, such as a sample name or a snippet of your code to validate)
+goes to `mcp.sceneview.dev`, a Cloudflare Worker run by the SceneView maintainers. The server
+has no accounts, stores no request content and sends no telemetry; Cloudflare keeps standard
+request logs. A few tools reach public third parties on your behalf: `search_models` queries
+Sketchfab, the Android docs tools fetch developer.android.com, and `generate_3d_model` sends your
+prompt to the generation service you choose, with your own key (its parametric mode runs with
+no network). Full policy: [sceneview.dev/privacy](https://sceneview.dev/privacy). Questions:
+hello@sceneview.dev.
 
 ## Apple, Flutter and React Native
 

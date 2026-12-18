@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "sceneview": {
+      "type": "http",
+      "url": "https://mcp.sceneview.dev/mcp"
+    }
+  }
+}
