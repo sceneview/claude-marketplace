@@ -1,6 +1,6 @@
 {
   "name": "sceneview",
-  "version": "4.82.0",
+  "version": "4.82.1",
   "description": "Write working 3D and AR code with SceneView: Jetpack Compose + Filament + ARCore on Android, Filament.js + WebXR on the web. Two skills (sceneview, sceneview-web) and the hosted SceneView MCP server: compilable samples, a code validator and the API reference.",
   "author": {
     "name": "SceneView",
