@@ -45,6 +45,10 @@ bash scripts/sync-plugin-versions.sh --fix   # bump the versions and refresh the
 
 CI runs the report on every push and weekly.
 
+Claude Code updates an installed plugin only when its version changes. When the skills change
+between two SDK releases, `--fix` adds a revision: `4.83.1+1`, then `4.83.1+2`. The next SDK
+release drops it.
+
 ## Validate
 
 ```bash
