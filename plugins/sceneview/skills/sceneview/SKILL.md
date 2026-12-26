@@ -5,24 +5,8 @@ license: Apache-2.0
 metadata:
   author: SceneView
   source: https://github.com/sceneview/sceneview
-  last-updated: '2026-12-16'
-  keywords:
-  - sceneview
-  - 3d
-  - ar
-  - arcore
-  - filament
-  - realitykit
-  - jetpack compose
-  - swiftui
-  - model viewer
-  - augmented reality
-  - 3mf
-  - 3d printing
-  - kotlin multiplatform
-  - kmp
-  - webxr
-  - visionos
+  last-updated: '2026-12-22'
+  keywords: sceneview, 3d, ar, arcore, filament, realitykit, jetpack compose, swiftui, model viewer, augmented reality, 3mf, 3d printing, kotlin multiplatform, kmp, visionos
 ---
 
 **End of life:** SceneView for SwiftUI (`SceneViewSwift`), Flutter (`flutter_sceneview`) and React Native (`@sceneview-sdk/react-native`). **4.68.0 (November 2026)** is the last release. No new releases. Published versions stay installable. See [DEPRECATION.md](https://github.com/sceneview/sceneview/blob/main/DEPRECATION.md).
@@ -34,34 +18,39 @@ Android (Jetpack Compose), web, and Compose Multiplatform desktop are maintained
 SceneView is a declarative 3D and AR SDK. One mental model across every platform:
 
 - **Android** — `SceneView { … }` (3D) and `ARSceneView { … }` (AR) composables.
-  Filament renderer. Artifacts: `io.github.sceneview:sceneview:4.82.1` and
-  `io.github.sceneview:arsceneview:4.82.1`.
+  Filament renderer. Artifacts: `io.github.sceneview:sceneview:4.83.1` and
+  `io.github.sceneview:arsceneview:4.83.1`.
 - **Apple (iOS / macOS / visionOS), end of life at 4.68.0** — `SceneView { }` and `ARSceneView { }` SwiftUI
   views from the [`sceneview`](https://github.com/sceneview/sceneview) monorepo
   via Swift Package Manager (tag `4.68.0`). RealityKit renderer.
 - **Compose Multiplatform** — `SceneViewer(…)` in `commonMain`
   (`io.github.sceneview:sceneview-compose`). Android and desktop use Filament.
   *Viewer subset only* — model, orbit camera, key light, environment, tap.
-  **No AR, no custom materials, no post-processing.** The retained iOS host
+  **This façade has no AR, no custom materials, no post-processing.** The retained iOS host
   requires end-of-life SceneViewSwift 4.68.0 and app-side renderer registration.
   `sceneview-compose` is the Compose Multiplatform viewer façade with its own API; Android `io.github.sceneview.*` code needs `io.github.sceneview:sceneview` for 3D or `io.github.sceneview:arsceneview` for AR.
-- **Web** — `sceneview-web@4` on npm (Filament.js + WebXR).
+- **Web** — `sceneview-web@4` on npm (Filament.js, 3D only: WebXR is not in the package).
 - **Flutter, end of life at 4.68.0** — `flutter_sceneview` plugin (PlatformView bridge; pub.dev name since #2735, directory `flutter/sceneview_flutter/`).
 - **React Native, end of life at 4.68.0** — `@sceneview-sdk/react-native@4.68.0` (Fabric bridge).
-- **MCP** — `sceneview-mcp` on npm — gives AI agents direct API access from chat.
+- **MCP** — `sceneview-mcp` on npm, or hosted at `https://mcp.sceneview.dev/mcp` — gives AI
+  agents direct API access from chat.
 
 Nodes are declared as composables / SwiftUI views inside the parent SceneView's
 trailing content. No imperative `scene.addChild(node)`.
 
 ## Authoritative API reference
 
-**Always treat `llms.txt` in the repo root as the source of truth.** It carries the
-full `SceneView` / `ARSceneView` signatures, every node type, every helper. URL:
+**Always treat `llms.txt` in the repo root as the source of truth.** It has the
+full signature of `SceneView`, `ARSceneView` and every node composable. If a name is
+not in it, do not write that name from memory. URL:
 <https://github.com/sceneview/sceneview/blob/main/llms.txt>
 
+When the SceneView MCP server is connected, ask it instead of reading the whole file:
+`get_api_surface` returns the published Kotlin signatures by name, `get_sample` a complete
+sample, and `validate_code` checks your Kotlin for common mistakes before you show it.
+
 Repo-side `samples/android-demo/src/main/java/io/github/sceneview/demo/demos/`
-contains a working demo for every node type — when in doubt, read the demo, do
-NOT improvise an API.
+contains working demos — when in doubt, read the demo, do NOT improvise an API.
 
 ## When to use this skill
 
@@ -71,7 +60,7 @@ Trigger on any of:
 - "Load a `.glb` / `.gltf` / `.usdz` / `.3mf` model in Compose."
 - "Open the `.3mf` that ChatGPT / a slicer gave me, in 3D or in AR."
 - "Place a model on a detected AR plane / image / face."
-- "Render 3D on the web with Filament.js or WebXR."
+- "Render 3D on the web with Filament.js."
 - "Bridge a 3D scene to Flutter or React Native."
 - "Show the same 3D model from shared `commonMain` code in a Compose Multiplatform app."
 - "Convert a 2.x / 3.x SceneView snippet to 4.x."
@@ -143,9 +132,9 @@ ZIP-directory check and binary STL's length/count check. A bare `.ply` extension
 mesh; its header distinguishes Gaussian splats. GLB is returned without copying. JSON glTF is
 wrapped in a GLB JSON chunk; its resource URIs are retained and must still be resolved.
 The shared API runs on Kotlin platforms; Apple Swift and the web JavaScript APIs retain their
-own entry points and format support (see their sections below).
+own entry points and format support.
 
-## Compose Multiplatform: `SceneViewer` (viewer subset, unreleased)
+## Compose Multiplatform: `SceneViewer` (viewer subset)
 
 `sceneview-compose` is the only way to write **one** 3D composable in `commonMain`. It is
 not a portable replacement for `SceneView { }` — it covers the model-viewer case and
@@ -158,7 +147,7 @@ this façade will not grow to cover them.
 ```kotlin
 // commonMain — compiles on Android, iOS and Desktop
 SceneViewer(
-    model = ModelSource.Asset("models/toy_car.glb"),
+    model = ModelSource.Url("https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/ToyCar/glTF-Binary/ToyCar.glb"),
     modifier = Modifier.fillMaxSize(),
     camera = rememberCameraState(distance = 4f),
     lighting = Lighting(intensity = 100_000f, castShadows = true),
@@ -181,10 +170,10 @@ Rules an agent must not get wrong:
   trace is the platform log under the `SceneViewer` tag. It fires both for an exception
   (missing asset, HTTP error) and for a malformed model Filament refuses to parse, where
   `SceneViewerError.cause` is `null`.
-- **Platform status**: Android renders (Filament). iOS renders (RealityKit) but the app
-  must register `SceneViewerBridge.factory` once at launch — a KMP module cannot depend
-  on a Swift Package. Desktop draws a visible placeholder; it is not wired yet. On an
-  unwired platform this never throws and never shows an empty viewport.
+- **Platform status**: Android and desktop render with Filament; desktop needs JDK 21 or
+  later. iOS renders (RealityKit) once the app registers `SceneViewerBridge.factory` at
+  launch — a KMP module cannot depend on a Swift Package. Without it the viewport shows a
+  placeholder that names the reason.
 - **`usdz` is Apple-only.** Every platform accepts glTF and GLB.
 - Lighting maps *approximately* between Filament and RealityKit — a scene tuned on
   Android reads slightly differently on iOS. That is a property of the façade.
@@ -199,7 +188,7 @@ fun ModelViewerDemo() {
     val engine = rememberEngine()
     val modelLoader = rememberModelLoader(engine)
     val environmentLoader = rememberEnvironmentLoader(engine)
-    val modelInstance = rememberModelInstance(modelLoader, "models/helmet.glb")
+    val modelInstance = rememberModelInstance(modelLoader, "https://sceneview.dev/models/platforms/ToyCar.glb")
 
     SceneView(
         modifier = Modifier.fillMaxSize(),
@@ -219,22 +208,44 @@ fun ModelViewerDemo() {
 
 Use `AutoPlacementScene` and `AutoPlacementModel` to place a model in AR.
 The model keeps its authored size and accepts gestures anywhere on screen. After 600 ms
-of tracked search without a usable plane, `SURFACE` tries an estimated floor. A world
+of tracked search without a usable plane, the default `PlacementSurface.SURFACE` tries an estimated floor. A world
 anchor holds the model as you pan. It can ease onto a plane or a refined world anchor.
 After five seconds of eligible tracking time without a match, it keeps its estimated
-height. Use `result.planeOrNull` even when `state.isSettled` is true. Set
+height. Read `placement.planeOrNull`, from the `placement` the content receives, even when
+`state.isSettled` is true. Set
 `state.estimatedFallbackMillis = null` to wait for a detected surface.
 
 Drags stay inside detected polygons within 3 m by default. For a known floor, set
 `state.allowsOffPolygonFloorDrag = true` to slide past its edge up to 5 m away.
 An estimated floor has no polygon and allows dragging up to 5 m either way.
-Set `state.showsContactShadow = true` for a soft shadow beyond the edge.
+A soft contact shadow follows the model past the edge.
 `state.recenter()` queues a move in front of the camera. Tracking loss cancels it
 silently. After two seconds or five failed attempts, the model stays in place.
 Call `ARHapticFeedback(state)` to enable `ARHapticEvent.InvalidMove` feedback on failure.
 
 Use `surface = PlacementSurface.WALL` for walls. The
 [placement recipe](references/recipes.md#place-a-model-in-ar) shows the complete screen.
+
+## Packages — do not guess them
+
+| Import from | What |
+| --- | --- |
+| nothing | the nodes inside `SceneView { }` and `ARSceneView { }`: `ModelNode`, `AnchorNode`, `CubeNode`, `LightNode`… The classes of the same name are types: importing them does not give the composable |
+| `io.github.sceneview` | `SceneView`, the helpers of its parameters (`rememberEngine`, `rememberModelLoader`, `rememberModelInstance`, `rememberCameraNode`, `rememberCameraManipulator`, `rememberOnGestureListener`, `rememberViewNodeManager`, `rememberMainLightNode`…), `SurfaceType`, `FrameRatePolicy`, `RenderQuality`, `createEnvironment` |
+| `io.github.sceneview.ar` | `ARSceneView`, `AutoPlacementScene`, `AutoPlacementModel`, `rememberAutoPlacementState`, `PlacementSize`, `PlacementSurface`, `ARHapticFeedback`, `PlaneDiscoveryGuide`, `frontCameraConfig` |
+| `io.github.sceneview.math` | `Position`, `Rotation`, `Scale`, `Size`, `Direction`, `colorOf` |
+| `io.github.sceneview.node` | `DynamicSkyNode` and `FogNode`, the two composables to import; the class behind each node, to name a type |
+| `io.github.sceneview.gesture` | `Inertia`, `NodeEditingOverlay`, `rememberNodeEditingFeedback` |
+| `io.github.sceneview.environment` | `rememberHDREnvironment`, `rememberKTXEnvironment` |
+| `io.github.sceneview.capture` | `rememberSceneRecorder`, `PhotoFormat`, `VideoSettings`, `CaptureOverlay` |
+| `io.github.sceneview.snapshot` | `rememberModelThumbnail`, `rememberModelSnapshot` |
+| `io.github.sceneview.haptic` | `rememberHapticFeedback` |
+| `io.github.sceneview.ar.arcore` | extensions of the ARCore types: `createAnchorOrNull`, `getUpdatedPlanes`, `addAugmentedImage`, `getUpdatedAugmentedImages`, `cameraImage`, `depthImage` |
+| `io.github.sceneview.ar.recording` | `rememberARRecorder`, `ARRecorder` |
+| `com.google.ar.core` | `Anchor`, `Config`, `Frame`, `Plane`, `Session`, `TrackingState` |
+| `com.google.android.filament` | `LightManager`, `MaterialInstance`, `View` |
+
+Every other name: the "Imports" section of `llms.txt`.
 
 ## Critical rules (verified — do not break)
 
@@ -251,12 +262,12 @@ Use `surface = PlacementSurface.WALL` for walls. The
 
    ```kotlin
    LightNode(
-       type = LightManager.Type.POINT,
-       intensity = 30_000f,
-       direction = Direction(-x, -y, -z),
-       position = Position(x, y, z),
+       type = LightManager.Type.SPOT,
+       intensity = 30_000f,   // lumens; lux for DIRECTIONAL and SUN
+       direction = Direction(y = -1f),
+       position = Position(y = 2f),
        color = colorOf(r = 1.0f, g = 0.95f, b = 0.8f),
-       apply = { falloff(6f) },   // only Filament-builder extras go here
+       apply = { falloff(6f); spotLightCone(0.3f, 0.6f) },   // only Filament-builder extras go here
    )
    ```
 
@@ -264,10 +275,11 @@ Use `surface = PlacementSurface.WALL` for walls. The
    POINT, FOCUSED_SPOT, SPOT, SUN).
 
 4. **AR anchors come from ARCore.** Build an `AnchorNode` with a real
-   `com.google.ar.core.Anchor` from `hit.createAnchor()`. There are NO
-   `AnchorNode.image()` / `.face()` / `.plane()` factory functions on Android
-   in v4.2 — use `AugmentedImageNode` for tracked images and
-   `AugmentedFaceNode` for face meshes (both in `arsceneview` package).
+   `com.google.ar.core.Anchor` from `hit.createAnchorOrNull()`
+   (`import io.github.sceneview.ar.arcore.createAnchorOrNull`): ARCore's own `createAnchor()`
+   throws when the hit is stale or anchors pile up. There are NO `AnchorNode.image()` /
+   `.face()` / `.plane()` factory functions on Android — use the `AugmentedImageNode` and
+   `AugmentedFaceNode` composables of `ARSceneView { }`.
 
 5. **`SceneView` vs `ARSceneView`** ship in different artifacts. Don't mix.
    3D-only → `io.github.sceneview:sceneview`. AR → `io.github.sceneview:arsceneview`
@@ -295,16 +307,25 @@ Use `surface = PlacementSurface.WALL` for walls. The
    / `rememberMaterialLoader` / `rememberEnvironmentLoader` belong at the top of
    the screen-level composable, NOT inside scroll lists or item composables.
 
+9. **Some parameters are read once; state wired to them compiles and does nothing.**
+   `ModelNode` reads `scaleToUnits`, `centerOrigin`, `autoAnimate`, `animationLoop` and
+   `animationSpeed` when it creates the node. `ARSceneView` reads `sessionConfiguration` and
+   `sessionCameraConfig` when it creates the session. To resize a model, scale a parent:
+   `Node(scale = Scale(factor)) { ModelNode(modelInstance = it, scaleToUnits = 1f) }`. To play and
+   pause a clip, keep the node (`apply = { nodeRef[0] = this }`) and call `node.playAnimation("Walk")`
+   or `node.playingAnimations.clear()`. Before 4.83.1 a paused scene slept through the next clip:
+   call `node.requestRender()` after `playAnimation`. For the others, rebuild: `key(value) { … }`. Each listing of `llms.txt` names its own ("Read once by").
+
 ## Performance / hot paths
 
 **A `SceneView` renders on demand by default (4.38.0+).** `isRendering` is gone;
 `frameRatePolicy = FrameRatePolicy.OnDemand()` is the default, `Continuous()` is the
 old every-vsync behaviour, and `maxFps` caps either mode. The library tracks what
 changes the picture, so never generate a hand-rolled dirty flag — but a write made
-straight into Filament (a `MaterialInstance` parameter, a light through `LightManager`,
+straight into Filament (`MaterialInstance.setParameter`, a light through `LightManager`,
 a `Skybox` / `IndirectLight`, bone or morph writes) is invisible to it and needs
-`node.requestRender()` or `rememberRenderInvalidator()` after it. A recomposition is
-not a change, and `ARSceneView` takes no policy. Details:
+`node.requestRender()` or `rememberRenderInvalidator()` after it. A recomposition that
+changes no node draws nothing, and `ARSceneView` takes no policy. Details:
 [`references/migration.md` § Rendering cadence](references/migration.md).
 
 **Never call a decomposing or allocating getter inside `onFrame` (or any 30–60 Hz
@@ -319,33 +340,13 @@ when you already hold the components. Reading `node.worldPosition` /
 [`docs/docs/performance.md` § Hot Paths & Allocation-Free APIs](https://github.com/sceneview/sceneview/blob/main/docs/docs/performance.md)
 (audit umbrella [#2263](https://github.com/sceneview/sceneview/issues/2263)).
 
-## Toolchain pairing
-
-This skill is most useful paired with the **`android-cli`** skill:
-
-- ⛔ `android run --apks=APK --activity=PKG/.MainActivity` — **do not use.**
-  Measured three times in this repo (#2796, #2854, #2990) — most recently on
-  CLI 1.0.15498356, where it printed `App loaded:` and
-  `Debuggable: true`, then rejected an activity the platform resolves fine, and
-  **installed nothing** — leaving an older build on the device while a QA run
-  measured it. Install with `adb install -r APK` and launch with
-  `adb shell am start -n PKG/.MainActivity`, then confirm the device's
-  `lastUpdateTime` actually moved (`adb shell dumpsys package PKG`). An install
-  step that reports success is not evidence the binary on the device is yours.
-- `android screen capture --annotate -o ui.png` + `android screen resolve
-  --screenshot=ui.png --string="tap #N"` — visual UI testing of a 3D scene.
-- `android layout --pretty -o ui.json` — Compose UI tree dump (the 3D viewport
-  reports as a single AndroidView, so for in-3D tap targets you still need
-  pointerInput / hit testing).
-- `android docs search "compose canvas"` — underlying Compose APIs.
-
 ## Haptic feedback
 
 `io.github.sceneview.haptic.SceneViewHaptic` wraps Android's `Vibrator`
 behind seven semantic presets plus low-level escape hatches. Get an
 instance with `rememberHapticFeedback()` inside a `@Composable`; it is a
 silent no-op (one `Log.d`, never throws) when the device has no vibrator or
-the consumer app omits the permission.
+the app removed the permission.
 
 ```kotlin
 import io.github.sceneview.haptic.rememberHapticFeedback
@@ -361,20 +362,19 @@ fun PlaceAnchorButton(onPlace: () -> Unit) {
   `selection()`. Escape hatches: `continuous(intensity, durationMs)` and
   `pattern(events)`. `cancel()` stops an in-progress vibration —
   `rememberHapticFeedback()` calls it automatically on dispose.
-- The consumer app MUST opt in by adding
-  `<uses-permission android:name="android.permission.VIBRATE" />` to its
-  manifest — the `sceneview` library does not auto-merge it.
+- Nothing to add to the manifest: the `sceneview` library declares
+  `android.permission.VIBRATE`, and the manifest merger brings it into the app.
 - The same API ships on iOS (`SceneViewSwift.SceneViewHaptic`) and Web
   (`sceneview.haptic.*`). See `llms.txt § Haptic Feedback`.
 
 ## Resources
 
-- **[Cheat sheet](./references/cheatsheet.md)** — every public composable, node, and
-  helper, with their *actual* signatures pulled from `llms.txt`.
-- **[Recipes](./references/recipes.md)** — pointers to the working demo in
-  `samples/android-demo/` for each of the 13 canonical patterns. Read the demo
+- **[Cheat sheet](references/cheatsheet.md)** — the composables, nodes and helpers with
+  the parameters that matter. The full signatures are in `llms.txt`.
+- **[Recipes](references/recipes.md)** — pointers to the working demo in
+  `samples/android-demo/` for each canonical pattern. Read the demo
   file, copy from it. Do not improvise.
-- **[Migration to 4.x](./references/migration.md)** — see also
+- **[Migration to 4.x](references/migration.md)** — see also
   [`docs/docs/migration.md`](https://github.com/sceneview/sceneview/blob/main/docs/docs/migration.md)
   for the full rename map.
 
@@ -407,4 +407,4 @@ When the user asks for a SceneView feature:
    the block. **If the user pastes 2.x / 3.x code**,
    point them at
    [`docs/docs/migration.md`](https://github.com/sceneview/sceneview/blob/main/docs/docs/migration.md)
-   and the local [`references/migration.md`](./references/migration.md).
+   and the local [`references/migration.md`](references/migration.md).

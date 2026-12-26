@@ -12,7 +12,7 @@ in each tool.
 
 - **Two skills**, loaded when the task matches:
   - `sceneview`: Android, Jetpack Compose + Filament + ARCore, and Compose Multiplatform desktop
-  - `sceneview-web`: Filament.js (WebGL2/WASM) + WebXR in the browser
+  - `sceneview-web`: 3D viewers in a web page or a React app, with Filament.js (WebGL2/WASM). No AR
 
   Each one carries the API contract, compilable recipes, a cheatsheet and a migration guide.
 
@@ -40,7 +40,7 @@ npm package if you prefer to run it locally; see
 
 - "Write a Jetpack Compose screen that loads `helmet.glb` with an orbit camera and soft shadows."
 - "Place this model on a detected floor with ARCore, and let the user drag and rotate it."
-- "Embed a SceneView viewer on my web page that opens the model in AR on phones."
+- "Add a SceneView viewer to my React product page, with a color picker for each part of the model."
 - "Migrate this SceneView 2.x `ArSceneView` code to the current Compose API."
 
 ## Privacy

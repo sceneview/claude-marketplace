@@ -21,7 +21,7 @@ packaging. The equivalent setup for Codex, Gemini CLI, Cursor, Copilot and other
 
 | Plugin | For | Contents |
 |---|---|---|
-| [`sceneview`](plugins/sceneview) | Anyone building an app with SceneView | The two SceneView skills (`sceneview` for Android, `sceneview-web`) |
+| [`sceneview`](plugins/sceneview) | Anyone building an app with SceneView | The two SceneView skills (`sceneview` for Android, `sceneview-web`) and the hosted SceneView MCP server |
 | [`sceneview-contrib`](plugins/sceneview-contrib) | Contributors to the SDK repository | Maintainer commands (review, test, version bump, release) and cross-platform parity reminder hooks |
 
 Up to 4.0.16, the `sceneview` plugin carried the maintainer commands as `/sceneview:*`; they
@@ -29,7 +29,8 @@ moved to `sceneview-contrib` as `/sceneview-contrib:*`.
 
 ## How this marketplace is structured
 
-The `sceneview` plugin carries skills only. The skills are copies of [`agents/`](https://github.com/sceneview/sceneview/tree/main/agents) in
+The `sceneview` plugin carries two skills and the address of the hosted SceneView MCP server
+(`plugins/sceneview/.mcp.json`). The skills are copies of [`agents/`](https://github.com/sceneview/sceneview/tree/main/agents) in
 the SDK repository, the same source the Codex plugin reads.
 
 ## Keeping it in sync
