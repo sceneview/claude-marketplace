@@ -1,78 +1,56 @@
 # Migrating to SceneView for Web
 
-This page covers the rewrites AI agents most often need when bringing existing
-browser 3D code onto `sceneview-web`. The exhaustive API is in the
-"SceneView Web" section of
-[`llms.txt`](https://github.com/sceneview/sceneview/blob/main/llms.txt).
+## From `<model-viewer>`
 
-## From `<model-viewer>` (Google's web component)
-
-`<model-viewer>` is the closest analogue — both are drop-in viewers. The
-`sceneview` JS API mirrors its most common features:
-
-| `<model-viewer>` | `sceneview-web` (plain JS) |
+| `<model-viewer>` | SceneView |
 | --- | --- |
-| `<model-viewer src="model.glb">` | `sceneview.modelViewer('canvasId', 'model.glb')` |
-| `auto-rotate` attribute | `sv.setAutoRotate(true)` |
-| `camera-orbit` attribute | `sv.setCameraOrbit(theta, phi, distance)` |
-| `environment-image` attribute | `sv.setEnvironment(iblUrl)` |
-| `min-camera-orbit` / `max-camera-orbit` | `sv.setZoomLimits(min, max)` |
-| `<model-viewer>` is a custom element | `sceneview-web` renders into a `<canvas>` |
-
-Note: `sceneview-web` renders into a plain `<canvas>` you provide, not a custom
-element. filament.js must load before sceneview-web.js.
+| `<model-viewer src="model.glb">` | `<ModelViewer src="/model.glb">` in React, or a `<canvas>` and `SceneView.modelViewer('canvasId', 'model.glb')` |
+| `alt`, `poster` | `alt`; `loading` takes any React node, such as an `<img>` |
+| `auto-rotate` | on by default; `autoRotate={false}`, `viewer.setAutoRotate(false)` |
+| `camera-orbit` | `viewer.setCameraOrbit({ angle, height, radius })` |
+| `min-camera-orbit`, `max-camera-orbit` | `viewer.setOrbitLimits({ minRadius, maxRadius, minHeight, maxHeight })` |
+| `environment-image` (`.hdr`) | `iblUrl`, a KTX1 file made by Filament's `cmgen` |
+| `shadow-intensity` | `studio: { theme: 'light', shadow: 1 }` |
+| `animation-name`, `autoplay` | `viewer.playAnimation('Walk')` |
+| `material.pbrMetallicRoughness.setBaseColorFactor(…)` | `viewer.setMaterial(name, { baseColor: '#C2410C' })` |
+| `ar` | nothing: keep `<model-viewer>` for AR from a web page |
 
 ## From Three.js
 
-| Three.js | `sceneview-web` (Kotlin/JS DSL) |
+| Three.js | SceneView |
 | --- | --- |
-| `new THREE.WebGLRenderer({ canvas })` | `SceneView.create(canvas, …)` |
-| `GLTFLoader().load(url, …)` | `sceneView.loadModel(url, onLoaded)` or `model(url) { }` |
-| `new THREE.BoxGeometry(...)` + `Mesh` | `geometry { cube(); size(...) }` |
-| `new THREE.DirectionalLight(...)` | `light { directional(); intensity(...) }` |
-| `OrbitControls` | `cameraControls(true)` → `OrbitCameraController` |
-| `RGBELoader` / `PMREMGenerator` for IBL | `environment(iblUrl, skyboxUrl)` (KTX) |
-| `renderer.setAnimationLoop(...)` | `sceneView.startRendering()` (internal loop) |
+| `new THREE.WebGLRenderer({ canvas })` | `await SceneView.create(canvas)` |
+| `GLTFLoader().load(url, …)` | `await viewer.loadModel(url)`, or `viewer.addModel(url, { position })` to place it yourself |
+| `material.color.set('#C2410C')` | `viewer.setMaterial(name, { baseColor: '#C2410C' })` |
+| `AnimationMixer` | `viewer.playAnimation(name)` |
+| `DirectionalLight`, `PointLight`, `SpotLight` | `viewer.addLight({ type, position, direction, intensity })` |
+| `OrbitControls` | on by default |
+| `RGBELoader`, `PMREMGenerator` | `iblUrl` (KTX1) |
+| `Raycaster` | the main entry of `sceneview-web`: picking (`references/splats-and-picking.md`) |
+| `renderer.setAnimationLoop(…)` | nothing: the viewer runs its own loop |
 
-`sceneview-web` uses Filament's KTX IBL format, not Three.js's `.hdr`/`.exr`
-pipeline — convert environments to KTX.
+A scene that builds its own geometry or runs its own shaders does not fit: keep Three.js.
 
-## From the SceneView Android Kotlin API
+## From SceneView for Android
 
-The web DSL and the Compose API share concepts but not syntax. **Don't
-translate Compose code character by character.**
+The engine is the same and the concepts match, the code does not: do not translate Compose
+line by line, and do not write Kotlin.
 
-| Android (Compose) | Web (Kotlin/JS DSL) |
+| Android | Web |
 | --- | --- |
-| `SceneView { … }` composable | `SceneView.create(canvas, configure = { … }) { sceneView -> sceneView.startRendering() }` (the trailing `onReady` is required) |
-| `rememberModelInstance(loader, path)` | `model(path) { }` in the DSL, or `loadModel(path)` |
-| `ModelNode(modelInstance, …)` | `model(url) { autoAnimate(true); scale(...) }` — or the Kotlin-only `sceneView.addModelNode(url)` returning a retained `ModelNode` (#2024 slice 2; in plain JavaScript, `await sv.addModelNode(url)` resolves to a `NodeHandle`) |
-| `CubeNode(size, material)` | `geometry { cube(); size(...); color(...) }` — or the Kotlin-only `sceneView.addCubeNode(size)` / `addSphereNode` / `addCylinderNode` / `addPlaneNode` (#2024 slice 2; plain JavaScript has `sv.addCubeNode(size)` and `sv.addSphereNode(radius)` only) |
-| `LightNode(type = …, intensity = …)` | `light { directional(); intensity(...) }` |
-| `rememberCameraNode` / `rememberCameraManipulator` | `camera { eye(...); target(...) }` + `cameraControls(true)` |
-| `rememberEnvironment(...)` | `environment(iblUrl, skyboxUrl)` |
-| AR via `ARSceneView` (ARCore) | AR via `ARSceneView` (WebXR) — different API shape |
+| `SceneView { … }` | `<ModelViewer>`, or `SceneView.create(canvas)` |
+| `ModelNode(modelInstance = …)` | `viewer.addModel(url, { position, rotation, scale })` |
+| `animationName`, `autoAnimate` | `viewer.playAnimation(name)` |
+| `LightNode(…)` | `viewer.addLight({ type, position, intensity })` |
+| `rememberCameraManipulator()` | on by default |
+| `rememberEnvironment(…)` | `iblUrl`, or `viewer.loadEnvironment(url)` (KTX1) |
+| `SplatNode(…)` | the main entry of `sceneview-web`: splats (`references/splats-and-picking.md`) |
+| `ARSceneView { … }` | no equivalent |
 
-## WebXR caveats
+## Common mistakes
 
-- WebXR `ARSceneView` / `VRSceneView` is NOT the ARCore-based Android
-  `ARSceneView` — the entry point is `ARSceneView.create(...)`, not a
-  composable, and hit-tests come from the WebXR Device API.
-- `requestSession` only works inside a user gesture — call `create` from a
-  click/tap handler.
-- AR support: Chrome Android 79+, Meta Quest Browser, Safari iOS 18+. VR:
-  Meta Quest Browser, desktop Chrome with a headset. Always `checkSupport`
-  first and ship a non-XR fallback.
-
-## Common mistakes and fixes
-
-1. **Blank canvas, no errors** — filament.js was loaded after sceneview-web.js,
-   or the canvas had zero dimensions. Load filament.js first; give the canvas
-   explicit CSS size.
-2. **`Canvas element 'id' not found`** — the `<canvas>` id passed to
-   `createViewer`/`modelViewer` doesn't match the DOM element.
-3. **Calling instance methods before the viewer is ready** — `createViewer` /
-   `loadModel` return Promises; chain with `.then` / `await`.
-4. **WebXR session rejected** — `requestSession` was called outside a user
-   gesture, or the browser lacks WebXR. Gate on `checkSupport`, create inside a
-   click handler.
+1. **`Filament is not defined`** — the Filament script is missing, or comes second.
+2. **A black or empty rectangle** — the canvas has no CSS size, or the promise rejected and nothing reads the error.
+3. **`viewer.setX is not a function`** on the result of `modelViewer` — it is a promise: `await` it.
+4. **`Cannot find module 'sceneview-web/react'`** — `sceneview-web` is older than 4.83.
+5. **The color does not change** — the material name is wrong: the console lists the ones the model has.
