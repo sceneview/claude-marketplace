@@ -4,9 +4,10 @@
 # skills describe (VERSION_NAME in the SDK's gradle.properties).
 #
 # This marketplace ships only SceneView plugins (sceneview, sceneview-contrib):
-# the org publishes only what it maintains. The sceneview plugin carries skills
-# only; it wraps no npm package, so its version follows the SDK release whose
-# API and dependency lines the skills give.
+# the org publishes only what it maintains. The version of the sceneview plugin
+# is the SDK release whose API and dependency lines its skills give, or
+# <SDK release>+N when the skills changed since: an installed plugin updates only
+# when its version changes. --fix raises N by itself; a new SDK release drops it.
 #
 # Usage:
 #   bash scripts/sync-plugin-versions.sh           # report only
@@ -84,28 +85,24 @@ fi
 plugin_version=$(python3 -c "import json; print(json.load(open('$PLUGIN_JSON'))['version'])" 2>/dev/null || echo "MISSING")
 marketplace_version=$(python3 -c "import json; m=json.load(open('$MARKETPLACE_JSON')); p=[x for x in m['plugins'] if x['name']=='$PLUGIN_DIR'][0]; print(p.get('version','MISSING'))" 2>/dev/null || echo "MISSING")
 
-label=$(printf '  %-18s' "$PLUGIN_DIR")
-if [ "$plugin_version" = "$sdk_version" ] && [ "$marketplace_version" = "$sdk_version" ]; then
-    echo -e "${label}plugin=$plugin_version  marketplace=$marketplace_version  sdk=$sdk_version  ${GREEN}OK${NC}"
-else
-    ERRORS=$((ERRORS + 1))
-    echo -e "${label}plugin=$plugin_version  marketplace=$marketplace_version  sdk=$sdk_version  ${RED}MISMATCH${NC}"
-    if [ "$FIX_MODE" = "--fix" ]; then
-        # Textual substitution, not a json.dumps round-trip: the round-trip
-        # rewrote the whole file for a five-character bump (escaped the em-dash,
-        # exploded one-line arrays). The JSON is parsed afterwards to prove the
-        # value landed.
-        python3 - <<EOF
+# set_version <version> — write it in plugin.json and in its marketplace entry.
+set_version() {
+    local version="$1"
+    # Textual substitution, not a json.dumps round-trip: the round-trip
+    # rewrote the whole file for a five-character bump (escaped the em-dash,
+    # exploded one-line arrays). The JSON is parsed afterwards to prove the
+    # value landed.
+    python3 - <<EOF
 import json, pathlib, re, sys
 
 def bump(path, pattern, label):
     p = pathlib.Path(path)
     src = p.read_text()
-    new, n = re.subn(pattern, lambda m: m.group(1) + "$sdk_version" + m.group(3), src, count=1)
+    new, n = re.subn(pattern, lambda m: m.group(1) + "$version" + m.group(3), src, count=1)
     if n != 1:
         sys.exit(f"  ERROR: no version field found in {label} — fix it by hand")
     p.write_text(new)
-    print(f"  fixed: {label} -> $sdk_version")
+    print(f"  fixed: {label} -> $version")
 
 bump("$PLUGIN_JSON", r'("version"\s*:\s*")([^"]+)(")', "$PLUGIN_DIR/.claude-plugin/plugin.json")
 # Anchored on "source", not on "name": marketplace.json ALSO carries a
@@ -115,10 +112,22 @@ bump("$MARKETPLACE_JSON",
      r'("source"\s*:\s*"\./plugins/$PLUGIN_DIR"(?:.|\n)*?"version"\s*:\s*")([^"]+)(")',
      "marketplace.json plugins[$PLUGIN_DIR].version")
 
-assert json.loads(pathlib.Path("$PLUGIN_JSON").read_text())["version"] == "$sdk_version"
+assert json.loads(pathlib.Path("$PLUGIN_JSON").read_text())["version"] == "$version"
 m = json.loads(pathlib.Path("$MARKETPLACE_JSON").read_text())
-assert [x for x in m["plugins"] if x["name"] == "$PLUGIN_DIR"][0]["version"] == "$sdk_version"
+assert [x for x in m["plugins"] if x["name"] == "$PLUGIN_DIR"][0]["version"] == "$version"
 EOF
+}
+
+label=$(printf '  %-18s' "$PLUGIN_DIR")
+VERSION_FIXED=0
+if [[ "$plugin_version" == "$marketplace_version" && "$plugin_version" =~ ^"$sdk_version"(\+[1-9][0-9]*)?$ ]]; then
+    echo -e "${label}plugin=$plugin_version  marketplace=$marketplace_version  sdk=$sdk_version  ${GREEN}OK${NC}"
+else
+    ERRORS=$((ERRORS + 1))
+    echo -e "${label}plugin=$plugin_version  marketplace=$marketplace_version  sdk=$sdk_version  ${RED}MISMATCH${NC}"
+    if [ "$FIX_MODE" = "--fix" ]; then
+        set_version "$sdk_version"
+        VERSION_FIXED=1
     fi
 fi
 
@@ -128,6 +137,7 @@ fi
 # compared file by file; --fix refreshes it.
 echo ""
 echo -e "${CYAN}=== Skills ↔ sceneview/sceneview agents/ ===${NC}"
+SKILLS_FIXED=0
 # A skill is a directory of agents/ holding a SKILL.md, on either side.
 upstream=$(cd "$SRC/agents" && for d in */; do if [ -f "$d/SKILL.md" ]; then echo "${d%/}"; fi; done | grep -vxF -f <(tr ' ' '\n' <<<"$NOT_SHIPPED") | sort || true)
 local_skills=$( (cd "$SKILLS_DIR" 2>/dev/null && for d in */; do if [ -f "$d/SKILL.md" ]; then echo "${d%/}"; fi; done) | sort || true)
@@ -139,6 +149,7 @@ for skill in $(printf '%s\n%s\n' "$upstream" "$local_skills" | sort -u); do
         if [ "$FIX_MODE" = "--fix" ]; then
             rm -rf "${SKILLS_DIR:?}/$skill"
             echo "  fixed: plugins/$PLUGIN_DIR/skills/$skill removed"
+            SKILLS_FIXED=1
         fi
         continue
     fi
@@ -155,9 +166,17 @@ for skill in $(printf '%s\n%s\n' "$upstream" "$local_skills" | sort -u); do
             cp -R "$SRC/agents/$skill" "$SKILLS_DIR/$skill"
             rm -rf "${SKILLS_DIR:?}/$skill/agents"
             echo "  fixed: plugins/$PLUGIN_DIR/skills/$skill refreshed"
+            SKILLS_FIXED=1
         fi
     fi
 done
+
+# New skills under the same version would never reach an installed plugin.
+if [ $SKILLS_FIXED -eq 1 ] && [ $VERSION_FIXED -eq 0 ]; then
+    revision=0
+    if [[ "$plugin_version" == *+* ]]; then revision="${plugin_version#*+}"; fi
+    set_version "$sdk_version+$((revision + 1))"
+fi
 
 echo ""
 if [ $ERRORS -eq 0 ]; then
